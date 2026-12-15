@@ -20,7 +20,8 @@ echo "== Folder map ($map)"
 
 echo
 echo "== Shell hook"
-grep -lF "# >>> claude-multi-account >>>" "$HOME/.zshrc" 2>/dev/null || echo "(not installed in ~/.zshrc)"
+hooks=$(grep -lF "# >>> claude-multi-account >>>" "$HOME/.zshrc" "$HOME/.bashrc" "$HOME/.bash_profile" "${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/claude-multi-account.fish" 2>/dev/null)
+[[ -n $hooks ]] && echo "$hooks" || echo "(not installed in ~/.zshrc, ~/.bashrc, ~/.bash_profile or fish conf.d)"
 
 echo
 echo "== Running Claude desktop instances"

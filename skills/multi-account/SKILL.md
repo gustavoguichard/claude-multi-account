@@ -1,13 +1,13 @@
 ---
 name: multi-account
-description: Set up two or more Claude accounts on one Mac, each logged in separately. Claude Code picks the account by folder (a client's folder uses the client's paid account, everything else uses your own), and each account gets its own Claude desktop launcher with its own login and icon color. Interviews the person first, then creates the config folders, the zsh hook and the launchers, and verifies the logins stay apart. Use when someone wants different Claude accounts per folder, per client or per company, a second Claude login, a separate Claude desktop app for another account, or says "conta do cliente", "duas contas do Claude", "login diferente por pasta", "multiple Claude accounts", "switch Claude account per project".
+description: Set up two or more Claude accounts on one Mac, each logged in separately. Claude Code picks the account by folder (a client's folder uses the client's paid account, everything else uses your own), and each account gets its own Claude desktop launcher with its own login and icon color. Interviews the person first, then creates the config folders, the shell hook (zsh, bash or fish) and the launchers, and verifies the logins stay apart. Use when someone wants different Claude accounts per folder, per client or per company, a second Claude login, a separate Claude desktop app for another account, or says "conta do cliente", "duas contas do Claude", "login diferente por pasta", "multiple Claude accounts", "switch Claude account per project".
 ---
 
 # Claude multi-account
 
 Give each Claude account its own login on one Mac:
 
-- **Claude Code (CLI):** each account has its own config folder (`~/.claude-<slug>`). A zsh hook sets `CLAUDE_CONFIG_DIR` to it inside that account's folders and unsets it outside. Claude Code then keeps a separate login per folder: its own `.claude.json` and its own Keychain item (`Claude Code-credentials-<hash>`). Settings, `CLAUDE.md`, skills, plugins, commands, agents and hooks are symlinked from `~/.claude`, so they stay shared.
+- **Claude Code (CLI):** each account has its own config folder (`~/.claude-<slug>`). A shell hook (zsh, bash or fish) sets `CLAUDE_CONFIG_DIR` to it inside that account's folders and unsets it outside. Claude Code then keeps a separate login per folder: its own `.claude.json` and its own Keychain item (`Claude Code-credentials-<hash>`). Settings, `CLAUDE.md`, skills, plugins, commands, agents and hooks are symlinked from `~/.claude`, so they stay shared.
 - **Claude desktop:** each account gets an AppleScript launcher that opens the unchanged `/Applications/Claude.app` with its own data folder (`--user-data-dir`). The launcher only brings the window forward when that instance is already open. Extra accounts get a hue-shifted Claude icon on the launcher.
 
 Speak the person's language throughout. Announce each change and wait for a yes before touching their files.
@@ -20,7 +20,7 @@ All scripts are in `scripts/` next to this file. Run them with `bash`.
 |---|---|
 | `status.sh` | Shows config folders with their logged-in email, Keychain credential items, the folder map, the hook and the running desktop instances. Read-only. |
 | `setup-account.sh <slug> <folder>...` | Creates `~/.claude-<slug>`, symlinks the shared files from `~/.claude`, copies the existing session history of those folders, and maps each folder to the account in `~/.config/claude-multi-account/folders.tsv`. Safe to rerun. |
-| `install-hook.sh [rc]` | Appends the hook block to `~/.zshrc` once, after a backup at `~/.zshrc.bak-claude-multi-account`. The hook reads the folder map, and the deepest matching folder wins. |
+| `install-hook.sh [zsh\|bash\|fish] [rc]` | Appends the hook block once, for the shell given or the one in `$SHELL`: to `~/.zshrc`, to `~/.bashrc`, or to `~/.config/fish/conf.d/claude-multi-account.fish`. An existing file is backed up first at `<rc>.bak-claude-multi-account`. The hook reads the folder map, and the deepest matching folder wins. zsh and fish switch on every `cd`; bash switches before every prompt and when `claude` runs. |
 | `make-launcher.sh <app> <slug\|default> [hue] [preview.png]` | Builds a launcher app. `default` opens the plain instance. A slug opens `Claude-<slug>` with `CLAUDE_CONFIG_DIR=~/.claude-<slug>`. |
 
 ## Workflow
@@ -29,11 +29,12 @@ All scripts are in `scripts/` next to this file. Run them with `bash`.
 
 Run `bash scripts/status.sh` and these checks:
 
-- `sw_vers` shows macOS. `echo $SHELL` shows zsh; if not, stop and say this skill only supports zsh.
+- `sw_vers` shows macOS. `echo $SHELL` shows zsh, bash or fish; for any other shell, stop and say this skill supports only those three. If the person uses more than one of them, install the hook for each.
+- bash only: macOS terminals start bash as a login shell, which reads `~/.bash_profile` and not `~/.bashrc`. If `~/.bash_profile` does not source `~/.bashrc`, plan to add `[[ -f ~/.bashrc ]] && . ~/.bashrc` to it, and list that in the plan.
 - `command -v claude` shows Claude Code is installed.
 - `ls -d /Applications/Claude.app` is needed only for desktop launchers.
 - `xcrun --find swiftc` is needed only for colored icons. Without it, launchers keep Claude's icon; `xcode-select --install` adds it.
-- `grep -n CLAUDE_CONFIG_DIR ~/.zshrc ~/.zprofile ~/.zshenv 2>/dev/null` should find nothing outside the `claude-multi-account` block. If another hook or export sets it, show it and ask before going on.
+- `grep -rn CLAUDE_CONFIG_DIR ~/.zshrc ~/.zprofile ~/.zshenv ~/.bashrc ~/.bash_profile ~/.profile ~/.config/fish 2>/dev/null` should find nothing outside the `claude-multi-account` block. If another hook or export sets it, show it and ask before going on.
 
 ### 2. Interview
 
@@ -57,7 +58,7 @@ Show one table with each account: label, slug, config folder, mapped folders, la
 
 - `~/.claude-<slug>/`
 - `~/.config/claude-multi-account/folders.tsv`
-- `~/.zshrc`, after a backup
+- the shell's rc file, after a backup: `~/.zshrc`, `~/.bashrc` (and `~/.bash_profile` if it needs to source it), or `~/.config/fish/conf.d/claude-multi-account.fish`
 - `~/Applications/Claude.app` for the default account
 - `/Applications/Claude <Label>.app` for the others
 - `~/Library/Application Support/Claude-<slug>/`, which the app creates on first run
@@ -67,9 +68,11 @@ Wait for a yes.
 ### 4. Apply
 
 1. For each non-default account, run `bash scripts/setup-account.sh <slug> <folder>...`.
-2. Run `bash scripts/install-hook.sh`.
+2. Run `bash scripts/install-hook.sh <shell>` for each shell the person uses.
 3. Check the hook in a fresh shell for each mapped folder and for one folder outside all of them:
-   `zsh -ic 'cd "<folder>" && echo "$CLAUDE_CONFIG_DIR"'`
+   - zsh: `zsh -ic 'cd "<folder>" && echo "$CLAUDE_CONFIG_DIR"'`
+   - bash: `bash -lic 'cd "<folder>" && _claude_accounts_hook && echo "$CLAUDE_CONFIG_DIR"'`
+   - fish: `fish -ic 'cd "<folder>"; echo $CLAUDE_CONFIG_DIR'`
    An empty line outside means the default account is used.
 4. Launchers, if chosen:
    - default: `bash scripts/make-launcher.sh ~/Applications/Claude.app default`
@@ -108,7 +111,7 @@ Then tell the person:
 
 ## Limits
 
-- The CLI switches only for sessions started from a zsh shell inside a mapped folder. A session already running, an IDE extension, or Claude desktop opened outside its launcher uses the default account.
+- The CLI switches only for sessions started from a zsh, bash or fish shell inside a mapped folder. A session already running, an IDE extension, or Claude desktop opened outside its launcher uses the default account.
 - Session history and project memory live in each account's config folder. `setup-account.sh` copies the existing history of mapped folders once; later sessions stay in the account that ran them.
 - To give one account different settings, replace its symlink with a real file: `rm ~/.claude-<slug>/settings.json && cp ~/.claude/settings.json ~/.claude-<slug>/`.
 - `claude://` links opened from the browser always go to the first desktop instance that started.
@@ -132,4 +135,4 @@ Then remove the shared parts:
 rm -rf ~/.config/claude-multi-account ~/Applications/Claude.app
 ```
 
-Finally, delete the block from `# >>> claude-multi-account >>>` to `# <<< claude-multi-account <<<` in `~/.zshrc`, or restore `~/.zshrc.bak-claude-multi-account`.
+Finally, delete the block from `# >>> claude-multi-account >>>` to `# <<< claude-multi-account <<<` in `~/.zshrc` or `~/.bashrc`, or restore its `.bak-claude-multi-account` backup. For fish, delete `~/.config/fish/conf.d/claude-multi-account.fish`.
