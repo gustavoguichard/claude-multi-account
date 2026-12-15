@@ -1,0 +1,19 @@
+{
+  "name": "multi-account",
+  "version": "1.0.0",
+  "description": "Use two or more Claude accounts on one Mac: Claude Code picks the account by folder, and each account gets its own Claude desktop launcher with its own login and icon color.",
+  "author": {
+    "name": "Gustavo Guichard",
+    "url": "https://github.com/gustavoguichard"
+  },
+  "homepage": "https://github.com/gustavoguichard/claude-multi-account",
+  "repository": "https://github.com/gustavoguichard/claude-multi-account",
+  "license": "MIT",
+  "keywords": [
+    "accounts",
+    "login",
+    "macos",
+    "claude-desktop",
+    "multi-account"
+  ]
+}

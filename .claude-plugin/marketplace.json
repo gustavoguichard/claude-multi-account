@@ -1,0 +1,15 @@
+{
+  "name": "multi-account",
+  "description": "Use two or more Claude accounts on one Mac, picked by folder, each with its own desktop launcher.",
+  "owner": {
+    "name": "Gustavo Guichard",
+    "url": "https://github.com/gustavoguichard"
+  },
+  "plugins": [
+    {
+      "name": "multi-account",
+      "source": "./",
+      "description": "Use two or more Claude accounts on one Mac: Claude Code picks the account by folder, and each account gets its own Claude desktop launcher with its own login and icon color."
+    }
+  ]
+}
